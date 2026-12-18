@@ -1,14 +1,17 @@
 import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
+import { findNode, getRedirects, getTree } from '../lib/nav';
 
 const toPath = (id: string) => id.replace(/(^|\/)index$/, '');
 
 export async function getStaticPaths() {
   const entries = await getCollection('docs');
+  const root = await getTree();
+  const redirects = await getRedirects();
   return entries
-    .map((entry) => ({ entry, path: toPath(entry.id) }))
-    .filter(({ path }) => path !== '')
-    .map(({ entry, path }) => ({ params: { slug: path }, props: { entry } }));
+    .map((entry) => ({ entry, node: findNode(root, toPath(entry.id))! }))
+    .filter(({ node }) => node.path !== '' && (!redirects.has(node.path) || redirects.get(node.path) === node.href))
+    .map(({ entry, node }) => ({ params: { slug: node.href.replace(/^\/|\/$/g, '') }, props: { entry } }));
 }
 
 export const GET: APIRoute = ({ props }) => {

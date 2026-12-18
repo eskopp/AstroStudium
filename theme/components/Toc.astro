@@ -1,0 +1,53 @@
+---
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+}
+
+const items = Astro.props.headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+---
+
+{items.length > 1 && (
+  <nav aria-label="Auf dieser Seite" class="text-sm" data-toc>
+    <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Auf dieser Seite</h2>
+    <ul class="space-y-1 border-l border-line">
+      {items.map((item) => (
+        <li>
+          <a
+            href={`#${item.slug}`}
+            class:list={['-ml-px block border-l-2 border-transparent py-0.5 leading-snug text-muted hover:text-ink', item.depth === 3 ? 'pl-6' : 'pl-3']}
+          >
+            {item.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<script>
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc] a'));
+  const targets = links
+    .map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+    .filter((target): target is HTMLElement => !!target);
+
+  if (targets.length > 0 && 'IntersectionObserver' in window) {
+    const mark = (id: string) => {
+      for (const link of links) {
+        const active = decodeURIComponent(link.hash.slice(1)) === id;
+        link.classList.toggle('border-accent-500', active);
+        link.classList.toggle('text-accent-600', active);
+        link.classList.toggle('text-muted', !active);
+        if (active) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) mark(visible[0].target.id);
+      },
+      { rootMargin: '-72px 0px -70% 0px' },
+    );
+    targets.forEach((target) => observer.observe(target));
+  }
+</script>

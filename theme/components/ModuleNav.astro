@@ -1,0 +1,61 @@
+---
+import { moduleSections, type NavNode } from '../lib/nav';
+
+interface Props {
+  mod: NavNode;
+  current: string;
+  /** Inline version (collapsible) for small screens instead of the sticky column. */
+  compact?: boolean;
+}
+
+const { mod, current, compact = false } = Astro.props;
+const sections = moduleSections(mod).filter((section) => section.groups.length > 0);
+const sectionHref = (section: (typeof sections)[number]) => (section.node.hasBody && section.node !== mod ? section.node.href : `${mod.href}#${section.id}`);
+---
+
+<nav aria-label={`Inhalt: ${mod.title}`} class="text-sm">
+  <a href={mod.href} class:list={['block font-semibold leading-snug', current === mod.path ? 'text-accent-600' : 'text-ink']}>{mod.title}</a>
+  {sections.map((section) => (
+    <div class="mt-4">
+      {section.node !== mod && (
+        <a href={sectionHref(section)} class="block text-xs font-semibold uppercase tracking-wide text-muted hover:text-ink">{section.node.title}</a>
+      )}
+      {section.groups.map((group) => {
+        const active = group.items.some((item) => item.path === current);
+        const list = (
+          <ul class="mt-1 space-y-0.5 border-l border-line">
+            {group.items.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={item.path === current ? 'page' : undefined}
+                  class:list={[
+                    '-ml-px block border-l-2 py-1 pl-3 pr-1 leading-snug',
+                    item.path === current ? 'border-accent-500 font-medium text-accent-600' : 'border-transparent text-muted hover:border-line hover:text-ink',
+                  ]}
+                >
+                  {item.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        );
+        return group.title ? (
+          <details open={active || compact === false && section.groups.length <= 3} class="mt-2">
+            <summary class="cursor-pointer list-none py-1 font-medium leading-snug text-ink">
+              <span class="mr-1 inline-block text-muted" aria-hidden="true">▸</span>{group.title}
+            </summary>
+            {list}
+          </details>
+        ) : (
+          list
+        );
+      })}
+    </div>
+  ))}
+</nav>
+
+<style>
+  details[open] > summary > span:first-child { transform: rotate(90deg); }
+  summary::-webkit-details-marker { display: none; }
+</style>

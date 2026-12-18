@@ -14,6 +14,9 @@ const defaults = {
   logo: '',
   editUrl: '',
   moduleKinds: ['skript', 'uebung', 'hausaufgaben', 'praktikum'],
+  seriesFolders: ['uebung', 'hausaufgaben', 'praktikum', 'unterlagen'],
+  flatUrls: true,
+  footerLinks: [],
 };
 
 const themeFile = (path) => fileURLToPath(new URL(`../theme/${path}`, import.meta.url));
