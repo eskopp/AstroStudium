@@ -2,7 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import config from 'virtual:astrostudium/config';
-import { countArticles, getTree, latestDocuments, modulesByArea } from '../lib/nav';
+import { countPages, getTree, latestDocuments, modulesByArea } from '../lib/nav';
 
 const root = await getTree();
 const entry = (await getCollection('docs')).find((e) => e.id === 'index');
@@ -65,7 +65,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
               <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{area.title}</h3>
               <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {modules.map((mod) => {
-                  const count = countArticles(mod);
+                  const count = countPages(mod);
                   return (
                     <li>
                       <a href={mod.href} class="card">

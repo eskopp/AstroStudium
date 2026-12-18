@@ -175,8 +175,8 @@ function leaves(node: NavNode): NavNode[] {
   return node.children.flatMap(leaves);
 }
 
-export const countArticles = (mod: NavNode) =>
-  mod.children.filter((child) => lastOf(child.path) !== 'unterlagen').flatMap(leaves).filter((node) => node.path !== mod.path).length;
+/** Number of pages in a module, series such as lecture notes included. A module without any page is "in preparation". */
+export const countPages = (mod: NavNode) => mod.children.flatMap(leaves).filter((node) => node.path !== mod.path).length;
 
 export function latestDocuments(root: NavNode, limit: number): NavNode[] {
   return [...(nodeMap?.values() ?? [])]
