@@ -20,6 +20,7 @@ export type NavNode = {
 };
 
 export type Group = { title?: string; node?: NavNode; id?: string; items: NavNode[] };
+// `node` is the topic page behind a group. It is linked when it has text of its own (`hasBody`).
 export type Section = { node: NavNode; id: string; groups: Group[]; isSeries: boolean };
 
 const hrefOf = (path: string) => (path ? `/${path}/` : '/');
@@ -192,7 +193,7 @@ function groupsOf(section: NavNode, mod: NavNode): Group[] {
   const visit = (topic: NavNode, titles: string[]) => {
     const own = topic.children.filter((child) => child.children.length === 0 && child.hasPage);
     const id = `t-${relativePath(topic, mod).join('-')}`;
-    if (own.length > 0 || topic.hasBody) groups.push({ title: titles.join(' › '), node: topic.hasBody ? topic : undefined, id, items: own });
+    if (own.length > 0 || topic.hasBody) groups.push({ title: titles.join(' › '), node: topic, id, items: own });
     for (const sub of topic.children.filter((child) => child.children.length > 0)) visit(sub, [...titles, sub.title]);
   };
   for (const topic of section.children.filter((child) => child.children.length > 0)) visit(topic, [topic.title]);

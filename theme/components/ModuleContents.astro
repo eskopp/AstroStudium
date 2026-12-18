@@ -27,7 +27,7 @@ const statusLabel = { offen: 'offen', 'in-arbeit': 'in Arbeit', abgegeben: 'abge
       <div id={group.id} class="mb-6">
         {group.title && (
           <h3 class="mb-1 text-lg font-semibold">
-            {group.node ? <a href={group.node.href} class="hover:text-accent-600">{group.title}</a> : group.title}
+            {group.node?.hasBody ? <a href={group.node.href} class="hover:text-accent-600">{group.title}</a> : group.title}
           </h3>
         )}
         {group.node && group.node.description && <p class="mb-1 text-sm text-muted">{group.node.description}</p>}
