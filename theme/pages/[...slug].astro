@@ -51,7 +51,7 @@ const position = order.indexOf(node);
 const prev = position > 0 ? order[position - 1] : undefined;
 const next = position >= 0 && position < order.length - 1 ? order[position + 1] : undefined;
 const related = mod && !moduleIndex ? relatedPages(mod, node) : [];
-const showTiles = entry.data.tiles && !mod && node.children.length > 0;
+const showTiles = entry.data.tiles && !moduleIndex && node.children.length > 0;
 const showContents = moduleIndex && entry.data.tiles;
 const slug = path.split('/').pop();
 ---
