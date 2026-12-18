@@ -98,7 +98,7 @@ title: Inertial systems       # required
 description: Short summary    # optional, shown on overview tiles
 weight: 1                     # optional, lower comes first, default 100
 tiles: false                  # optional, hide the tiles with the subpages (default true)
-datum: 2026-12-09             # optional, date of a lecture or document, the newest ones appear on the start page
+datum: 2026-12-09             # optional, date of a lecture or document, the newest pages with a date appear on the start page
 related:                      # optional, pages shown under "Verwandte Themen"
   - /physik/mechanik/galilei/
 abgabe: 2026-11-22            # optional, due date, shown on the tile as "Abgabe 22.11.2026"
