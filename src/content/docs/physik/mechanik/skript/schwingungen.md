@@ -35,6 +35,10 @@ $$
 > [!VERTIEFUNG] Freiwillige Vertiefung
 > Die Lösung lässt sich auch mit dem Ansatz $x = e^{\lambda t}$ gewinnen.
 
+## Die Kreisfrequenz $\omega$ und das Bild $\mathrm{O_2}$
+
+Überschriften mit Formeln erscheinen sauber im Inhaltsverzeichnis.
+
 ## Werte im Vergleich
 
 | Größe | Zeichen | Einheit |
