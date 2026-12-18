@@ -1,6 +1,29 @@
 import { visit } from 'unist-util-visit';
 
-const TYPES = ['note', 'tip', 'important', 'warning', 'caution'];
+// Syntax: > [!TYPE] Optional title. The box types are the ones of the LaTeX scripts in eskopp/Skripte,
+// the GitHub style names (NOTE, TIP, ...) stay valid and map to the same boxes.
+const BOXES = {
+  merke: 'Merke',
+  ergaenzung: 'Ergänzung',
+  achtung: 'Vorsicht',
+  wichtig: 'Besonders wichtig',
+  unsicher: 'Noch nicht sicher',
+  selbsttest: 'Selbsttest',
+  vertiefung: 'Vertiefung',
+};
+
+const ALIASES = {
+  note: 'merke',
+  empfehlung: 'merke',
+  tip: 'ergaenzung',
+  beispiel: 'ergaenzung',
+  musterantwort: 'ergaenzung',
+  caution: 'achtung',
+  important: 'wichtig',
+  warning: 'unsicher',
+  moeglich: 'unsicher',
+  anmerkung: 'vertiefung',
+};
 
 export default function remarkCallouts() {
   return (tree) => {
@@ -10,15 +33,17 @@ export default function remarkCallouts() {
       if (text?.type !== 'text') return;
 
       const match = text.value.match(/^\[!(\w+)\][ \t]*([^\n]*)\n?/);
-      if (!match || !TYPES.includes(match[1].toLowerCase())) return;
+      if (!match) return;
+      const raw = match[1].toLowerCase();
+      const type = BOXES[raw] ? raw : ALIASES[raw];
+      if (!type) return;
 
-      const type = match[1].toLowerCase();
-      const title = match[2].trim() || type.charAt(0).toUpperCase() + type.slice(1);
+      const title = match[2].trim() || BOXES[type];
       text.value = text.value.slice(match[0].length);
       if (!text.value) first.children.shift();
       if (first.children.length === 0) node.children.shift();
 
-      node.data = { hName: 'div', hProperties: { className: ['callout', `callout-${type}`] } };
+      node.data = { hName: 'div', hProperties: { className: ['callout', `callout-${type}`], role: 'note' } };
       node.children.unshift({
         type: 'paragraph',
         data: { hProperties: { className: ['callout-title'] } },
