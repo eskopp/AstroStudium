@@ -177,6 +177,10 @@ The types and colors are those of the LaTeX scripts, so a page and its PDF look 
 
 The title after the type is optional, the default is the name used in the scripts. All colors keep a contrast of at least 4.5 : 1 in both modes.
 
+## Sitemap
+
+Old URLs are redirect pages. After the build the theme removes them from `sitemap-0.xml` of `@astrojs/sitemap`. List `sitemap()` before `astrostudium()` in `integrations`, so the sitemap exists when the theme cleans it.
+
 ## Search
 
 `astro build` creates the [Pagefind](https://pagefind.app) index in `dist/pagefind`. Header and start page have a search field: results drop down under the input with the page path, the title and excerpts with highlighted matches. Press `Ctrl K` to focus it, use the arrow keys to move through the results and `Esc` to close. On small screens a search icon opens the input in its own row.
