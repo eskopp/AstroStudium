@@ -7,6 +7,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import * as pagefind from 'pagefind';
 import remarkCallouts from './remark-callouts.mjs';
+import rehypeHeadingMath from './rehype-heading-math.mjs';
 
 const VIRTUAL_ID = 'virtual:astrostudium/config';
 
@@ -63,7 +64,7 @@ export default function astrostudium(options = {}) {
         updateConfig({
           vite: { plugins: [tailwindcss(), virtualConfig(config)], ssr: { noExternal: ['astrostudium'] } },
           markdown: {
-            processor: unified({ remarkPlugins: [remarkMath, remarkCallouts], rehypePlugins: [rehypeKatex] }),
+            processor: unified({ remarkPlugins: [remarkMath, remarkCallouts], rehypePlugins: [rehypeKatex, rehypeHeadingMath] }),
           },
         });
         injectRoute({ pattern: '/', entrypoint: themeFile('pages/index.astro') });
