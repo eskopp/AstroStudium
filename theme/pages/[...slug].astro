@@ -2,64 +2,139 @@
 import { getCollection, render } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import Tiles from '../components/Tiles.astro';
+import ModuleNav from '../components/ModuleNav.astro';
+import ModuleContents from '../components/ModuleContents.astro';
+import Toc from '../components/Toc.astro';
 import config from 'virtual:astrostudium/config';
-import { breadcrumbs, findNode, getTree, leaves, moduleCategories, moduleOf } from '../lib/nav';
+import { breadcrumbs, findNode, getRedirects, getTree, isModule, moduleOf, readingOrder, relatedPages } from '../lib/nav';
 
 export async function getStaticPaths() {
   const entries = await getCollection('docs');
+  const root = await getTree();
+  const redirects = await getRedirects();
   const toPath = (id: string) => id.replace(/(^|\/)index$/, '');
+  const stripSlashes = (value: string) => value.replace(/^\/+|\/+$/g, '');
+
   const pages = entries
-    .map((entry) => ({ entry, path: toPath(entry.id) }))
-    .filter(({ path }) => path !== '')
-    .map(({ entry, path }) => ({ params: { slug: path }, props: { entry, path } }));
+    .map((entry) => ({ entry, node: findNode(root, toPath(entry.id))! }))
+    .filter(({ node }) => node.path !== '')
+    .filter(({ node }) => !redirects.has(node.path) || redirects.get(node.path) === node.href)
+    .map(({ entry, node }) => ({ params: { slug: stripSlashes(node.href) }, props: { entry, path: node.path } }));
 
   const taken = new Set(pages.map((p) => p.params.slug));
-  const redirects = entries.flatMap((entry) => {
-    const target = toPath(entry.id);
+  const moved = [...redirects].map(([from, to]) => ({ params: { slug: from }, props: { redirectTo: to } }));
+  moved.forEach((item) => taken.add(item.params.slug));
+
+  const aliases = entries.flatMap((entry) => {
+    const node = findNode(root, toPath(entry.id))!;
+    const target = redirects.get(node.path) ?? node.href;
     return entry.data.aliases
-      .map((alias) => alias.replace(/^\/+|\/+$/g, ''))
+      .map(stripSlashes)
       .filter((alias) => alias !== '' && !taken.has(alias))
-      .map((alias) => ({ params: { slug: alias }, props: { redirectTo: target ? `/${target}/` : '/' } }));
+      .map((alias) => ({ params: { slug: alias }, props: { redirectTo: target } }));
   });
 
-  return [...pages, ...redirects];
+  return [...pages, ...moved, ...aliases];
 }
 
 const { entry, path, redirectTo } = Astro.props;
 if (redirectTo) return Astro.redirect(redirectTo);
 
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const root = await getTree();
 const node = findNode(root, path)!;
-const crumbs = breadcrumbs(root, path);
-
+const crumbs = breadcrumbs(node);
 const mod = moduleOf(root, path);
-const inModule = !!mod;
-const categories = inModule ? moduleCategories(mod!) : [];
-const category = categories.find((c) => path === c.path || path.startsWith(`${c.path}/`));
-const isModulePage = inModule && node.path === mod!.path && categories.length > 0;
-const looseNodes = isModulePage ? node.children.filter((c) => !categories.some((k) => k.path === c.path)) : node.children;
-const pages = category ? leaves(category) : mod ? leaves(mod) : [];
-const index = pages.findIndex((p) => p.path === path);
-const prev = index > 0 ? pages[index - 1] : undefined;
-const next = index >= 0 ? pages[index + 1] : undefined;
+const moduleIndex = !!mod && isModule(node);
+const order = mod && !moduleIndex ? readingOrder(mod, node) : [];
+const position = order.indexOf(node);
+const prev = position > 0 ? order[position - 1] : undefined;
+const next = position >= 0 && position < order.length - 1 ? order[position + 1] : undefined;
+const related = mod && !moduleIndex ? relatedPages(mod, node) : [];
+const showTiles = entry.data.tiles && !mod && node.children.length > 0;
+const showContents = moduleIndex && entry.data.tiles;
+const slug = path.split('/').pop();
 ---
 
 <Layout title={entry.data.title} description={entry.data.description} path={path}>
-  <nav class="no-print mb-4 flex flex-wrap gap-1 text-sm text-neutral-500" aria-label="Pfad">
-    <a href="/" class="hover:text-neutral-900 dark:hover:text-white">Start</a>
-    {crumbs.slice(0, -1).map((c) => (
-      <>
-        <span>›</span>
-        <a href={c.href} class="hover:text-neutral-900 dark:hover:text-white">{c.title}</a>
-      </>
-    ))}
-  </nav>
+  <div class:list={['mx-auto grid max-w-[88rem] gap-x-10 px-4', mod ? 'lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_14rem]' : 'xl:grid-cols-[minmax(0,1fr)_14rem]']}>
+    {mod && (
+      <aside class="no-print sticky top-14 hidden max-h-[calc(100vh-3.5rem)] self-start overflow-y-auto py-8 pr-2 lg:block" data-pagefind-ignore>
+        <ModuleNav mod={mod} current={path} />
+      </aside>
+    )}
 
-  <div class="no-print mb-6 flex max-w-3xl flex-wrap gap-3 text-sm">
-    <button type="button" data-print class="rounded-md border border-neutral-300 px-3 py-1.5 hover:border-accent-500 hover:text-accent-600 dark:border-neutral-700">Als PDF speichern</button>
-    <a href={`/${path}.md`} download={`${path.split('/').pop()}.md`} class="rounded-md border border-neutral-300 px-3 py-1.5 hover:border-accent-500 hover:text-accent-600 dark:border-neutral-700">Markdown herunterladen</a>
+    <main id="inhalt" class="min-w-0 py-8">
+      <div class="mx-auto max-w-[46rem] xl:mx-0">
+        <nav class="no-print mb-4 flex flex-wrap items-center gap-x-1.5 text-sm text-muted" aria-label="Pfad" data-pagefind-ignore>
+          <a href="/" class="hover:text-ink hover:underline">Start</a>
+          {crumbs.map((c) => (
+            <>
+              <span aria-hidden="true">›</span>
+              <a href={c.href} class="hover:text-ink hover:underline">{c.title}</a>
+            </>
+          ))}
+        </nav>
+
+        {mod && !moduleIndex && (
+          <details class="no-print mb-6 rounded-lg border border-line bg-surface p-3 lg:hidden" data-pagefind-ignore>
+            <summary class="cursor-pointer text-sm font-medium">Inhalt von {mod.title}</summary>
+            <div class="mt-3"><ModuleNav mod={mod} current={path} compact /></div>
+          </details>
+        )}
+
+        <article data-pagefind-body data-pagefind-meta={`crumbs:${crumbs.map((c) => c.title).join(' › ')}`}>
+          <h1 class="text-[2rem] font-bold leading-tight tracking-tight sm:text-[2.4rem]">{entry.data.title}</h1>
+          {entry.data.description && <p class="mt-3 text-lg leading-snug text-muted">{entry.data.description}</p>}
+
+          <div class="no-print mt-4 flex flex-wrap gap-2 text-sm" data-pagefind-ignore>
+            <button type="button" data-print class="rounded-md border border-line px-3 py-1.5 hover:border-accent-500 hover:text-accent-600">Drucken oder als PDF speichern</button>
+            <a href={`${node.href.replace(/\/$/, '')}.md`} download={`${slug}.md`} class="rounded-md border border-line px-3 py-1.5 hover:border-accent-500 hover:text-accent-600">Markdown herunterladen</a>
+          </div>
+
+          <div class="prose prose-neutral mt-6 max-w-none dark:prose-invert">
+            <Content />
+          </div>
+          {showContents && <ModuleContents mod={mod!} />}
+          {showTiles && (
+            <section class="mt-8" style="font-family: var(--font-ui)">
+              <h2 class="text-2xl font-semibold tracking-tight">Inhalt</h2>
+              <Tiles nodes={node.children} />
+            </section>
+          )}
+        </article>
+
+        {related.length > 0 && (
+          <section class="no-print mt-12" data-pagefind-ignore>
+            <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Verwandte Themen</h2>
+            <ul class="grid gap-2 sm:grid-cols-2">
+              {related.map((page) => (
+                <li><a href={page.href} class="card text-sm font-medium leading-snug">{page.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {(prev || next) && (
+          <nav class="no-print mt-10 grid gap-3 border-t border-line pt-6 text-sm sm:grid-cols-2" aria-label="Vorheriger und nächster Artikel" data-pagefind-ignore>
+            {prev ? <a href={prev.href} class="card"><span class="block text-xs text-muted">← Zurück</span><span class="font-medium leading-snug">{prev.title}</span></a> : <span />}
+            {next ? <a href={next.href} class="card sm:text-right"><span class="block text-xs text-muted">Weiter →</span><span class="font-medium leading-snug">{next.title}</span></a> : <span />}
+          </nav>
+        )}
+
+        {config.editUrl && entry.filePath && (
+          <p class="no-print mt-8 text-sm text-muted" data-pagefind-ignore>
+            <a href={`${config.editUrl}${entry.filePath}`} class="hover:text-ink hover:underline">Diese Seite auf GitHub bearbeiten →</a>
+          </p>
+        )}
+      </div>
+    </main>
+
+    <aside class="no-print sticky top-14 hidden max-h-[calc(100vh-3.5rem)] self-start overflow-y-auto py-8 xl:block" data-pagefind-ignore>
+      <Toc headings={headings} />
+    </aside>
   </div>
+
   <script is:inline>
     document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
     let wasDark = false;
@@ -71,35 +146,4 @@ const next = index >= 0 ? pages[index + 1] : undefined;
       document.documentElement.classList.toggle('dark', wasDark);
     });
   </script>
-
-  <article data-pagefind-body data-pagefind-meta={`crumbs:${crumbs.slice(0, -1).map((c) => c.title).join(' › ')}`} class="prose prose-neutral max-w-3xl dark:prose-invert">
-    <h1>{entry.data.title}</h1>
-    {entry.data.description && <p class="lead">{entry.data.description}</p>}
-    <Content />
-    {looseNodes.length > 0 && entry.data.tiles && (
-      <>
-        <h2>Inhalt</h2>
-        <Tiles nodes={looseNodes} />
-      </>
-    )}
-    {isModulePage && entry.data.tiles && categories.map((c) => (
-      <>
-        <h2><a href={c.href} style="text-decoration: none; color: inherit">{c.title}</a></h2>
-        <Tiles nodes={c.children} />
-      </>
-    ))}
-  </article>
-
-  {config.editUrl && entry.filePath && (
-    <p class="no-print mt-4 max-w-3xl text-sm text-neutral-500">
-      <a href={`${config.editUrl}${entry.filePath}`} class="hover:text-neutral-900 dark:hover:text-white">Diese Seite auf GitHub bearbeiten →</a>
-    </p>
-  )}
-
-  {(prev || next) && (
-    <nav class="no-print mt-12 flex max-w-3xl justify-between gap-4 border-t border-neutral-200 pt-6 text-sm dark:border-neutral-800">
-      {prev ? <a href={prev.href} class="hover:text-accent-600">← {prev.title}</a> : <span />}
-      {next ? <a href={next.href} class="hover:text-accent-600">{next.title} →</a> : <span />}
-    </nav>
-  )}
 </Layout>

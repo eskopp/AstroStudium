@@ -9,4 +9,6 @@ export const docsSchema = z.object({
   tiles: z.boolean().default(true),
   abgabe: z.coerce.date().optional(),
   status: z.enum(['offen', 'in-arbeit', 'abgegeben']).optional(),
+  datum: z.coerce.date().optional(),
+  related: z.array(z.string()).default([]),
 });

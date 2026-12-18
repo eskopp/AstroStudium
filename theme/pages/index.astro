@@ -1,21 +1,86 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
-import Tiles from '../components/Tiles.astro';
-import { getTree } from '../lib/nav';
 import config from 'virtual:astrostudium/config';
+import { countArticles, getTree, latestDocuments, modulesByArea } from '../lib/nav';
 
 const root = await getTree();
 const entry = (await getCollection('docs')).find((e) => e.id === 'index');
 const Content = entry ? (await render(entry)).Content : undefined;
-const title = entry?.data.title ?? config.name;
+const areas = modulesByArea(root);
+const latest = latestDocuments(root, 4);
+const showModules = entry?.data.tiles ?? true;
+const formatDate = (date: Date) => date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 ---
 
 <Layout title={config.name} description={entry?.data.description}>
-  <article class="prose prose-neutral max-w-3xl dark:prose-invert">
-    <h1>{title}</h1>
-    {entry?.data.description && <p class="lead">{entry.data.description}</p>}
-    {Content ? <Content /> : <p>Studium, Praktika und Blog an einem Ort.</p>}
-    {(entry?.data.tiles ?? true) && <Tiles nodes={root.children} />}
-  </article>
+  <main id="inhalt">
+    <section class="border-b border-line bg-sunken">
+      <div class="mx-auto max-w-[88rem] px-4 py-12 sm:py-16">
+        <h1 class="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{config.name}</h1>
+        {entry?.data.description && <p class="mt-4 max-w-2xl text-lg leading-snug text-muted">{entry.data.description}</p>}
+        <div data-search class="relative mt-8 max-w-xl">
+          <label for="home-search" class="sr-only">Suchen</label>
+          <input
+            id="home-search"
+            type="search"
+            placeholder="Begriff, Formel oder Thema suchen …"
+            autocomplete="off"
+            class="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base shadow-sm outline-none placeholder:text-muted focus:border-accent-500 [&::-webkit-search-cancel-button]:appearance-none"
+          />
+          <div data-results hidden class="absolute left-0 right-0 top-full z-30 mt-2 max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-xl"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-[88rem] px-4 py-10">
+      {Content && (
+        <div class="prose prose-neutral max-w-3xl dark:prose-invert">
+          <Content />
+        </div>
+      )}
+
+      {latest.length > 0 && (
+        <section class="mt-12" data-pagefind-ignore aria-labelledby="neu">
+          <h2 id="neu" class="mb-3 text-2xl font-semibold tracking-tight">Zuletzt hinzugefügt</h2>
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {latest.map((page) => (
+              <li>
+                <a href={page.href} class="card">
+                  <span class="block text-xs text-muted">{formatDate(page.datum!)}</span>
+                  <span class="mt-1 block font-semibold leading-snug">{page.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {showModules && (
+        <section class="mt-12" aria-labelledby="module" data-pagefind-ignore>
+          <h2 id="module" class="mb-6 text-2xl font-semibold tracking-tight">Alle Module</h2>
+          {areas.map(({ area, modules }) => (
+            <div id={area.path} class="mb-8">
+              <h3 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{area.title}</h3>
+              <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {modules.map((mod) => {
+                  const count = countArticles(mod);
+                  return (
+                    <li>
+                      <a href={mod.href} class="card">
+                        <span class="block font-semibold leading-snug">{mod.title}</span>
+                        {mod.description && <span class="mt-1 block text-sm leading-snug text-muted">{mod.description}</span>}
+                        <span class="mt-2 block text-xs text-muted">{count > 0 ? plural(count, 'Seite', 'Seiten') : 'in Vorbereitung'}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  </main>
 </Layout>

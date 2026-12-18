@@ -1,16 +1,16 @@
 # AstroStudium
 
-An Astro theme for study notes: lectures, exercises, homework series and labs on one site. The look is inspired by [Hextra](https://github.com/imfing/hextra), but the navigation is built to stay readable when a site grows to dozens of modules.
+An Astro theme for study notes: lectures, exercises, homework series and labs on one site. The design is its own: a digital textbook with short URLs and one overview page per module.
 
 ## Features
 
-- **Module-scoped sidebar.** The sidebar only shows the module you are in, so other modules never clutter it.
-- **Module categories.** A module can have a Skript, Übung, Hausaufgaben and Praktikum part. The module page lists each existing part as its own category with a heading and its own cards, one below the other.
-- **Configurable header menu** with dropdowns, set in `astro.config.mjs`.
-- **No table of contents column.** The article gets the full width.
-- Breadcrumbs, overview tiles, previous and next links inside a category.
-- KaTeX formulas, Hextra style callouts (`> [!NOTE] Title`), dark mode.
-- Full text search with a Hextra style result dropdown, built automatically with [Pagefind](https://pagefind.app).
+- **Reads like a textbook.** Serif reading text, calm colors, light and dark mode, formulas with KaTeX, printable articles.
+- **Short URLs.** An article inside a module gets `/<module>/<article>/` no matter how deep its folder is. Old URLs redirect. Folders without text of their own redirect to the matching spot on the module page.
+- **One page per module.** The module page lists everything the module offers (Skript, Übung, Hausaufgaben, Praktikum, documents) with topics and descriptions. A slim contents column on articles shows the same list, a table of contents on the right follows the headings.
+- **Start page** with search, the newest documents (pages with a `datum`) and all modules grouped by area.
+- **Boxes with fixed meanings and colors** that match the LaTeX scripts of eskopp/Skripte (see Boxes).
+- Previous and next links, related topics, breadcrumbs, skip link and keyboard friendly menus.
+- Full text search with [Pagefind](https://pagefind.app), built automatically.
 
 ## Requirements
 
@@ -76,7 +76,7 @@ All content lives in `src/content/docs`. Folders are levels of the navigation. E
 src/content/docs/
   physik/                    area, shown in the header menu
     index.md
-    mechanik/                module, the sidebar scope
+    mechanik/                module, one overview page
       index.md
       skript/                category "Skript"
         index.md
@@ -98,6 +98,9 @@ title: Inertial systems       # required
 description: Short summary    # optional, shown on overview tiles
 weight: 1                     # optional, lower comes first, default 100
 tiles: false                  # optional, hide the tiles with the subpages (default true)
+datum: 2026-12-09             # optional, date of a lecture or document, the newest ones appear on the start page
+related:                      # optional, pages shown under "Verwandte Themen"
+  - /physik/mechanik/galilei/
 abgabe: 2026-11-22            # optional, due date, shown on the tile as "Abgabe 22.11.2026"
 status: offen                 # optional, offen | in-arbeit | abgegeben, shown as a colored tag on the tile
 aliases:                      # optional, old URLs that redirect to this page
@@ -126,7 +129,7 @@ bereich: physik               # slug of the area page this module belongs to
 ---
 ```
 
-The module is then listed on the area page, the breadcrumbs read Start › Physik › Mechanics 1 › ..., and the sidebar shows a link back to the area. Modules without `bereich` keep working as before, both kinds can be mixed. To undo it, move the folder back under the area and remove `bereich`.
+The module is then listed under that area on the start page, the breadcrumbs read Start › Physik › Mechanics 1 › ..., and the start page lists it under that area. Modules without `bereich` keep working as before, both kinds can be mixed. To undo it, move the folder back under the area and remove `bereich`.
 
 An `index.md` (or `index.mdx`) directly in `src/content/docs` becomes the start page. Without it, the start page shows the site name and the tiles of all areas. In MDX you can show your own cards with the same component the theme uses for the subpages:
 
@@ -143,25 +146,40 @@ A module without these folders works too. It then shows its pages as plain tiles
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `name` | `'AstroStudium'` | Site name in the header and page titles |
-| `menu` | unset | Header menu. Items have `label`, optional `href` and optional `children` for a dropdown. Leave it unset and the top level folders become the menu, use `[]` for no menu entries |
+| `menu` | unset | Extra links in the header next to the automatic module list. Items have `label` and `href` |
 | `logo` | `''` | Path of a logo image in `public/`, shown left of the name |
 | `editUrl` | `''` | Base URL of the "edit this page" link, for example `https://github.com/me/repo/edit/main/`. The file path is appended |
-| `moduleKinds` | `['skript', 'uebung', 'hausaufgaben', 'praktikum']` | Folder names inside a module that become categories, in this order |
+| `moduleKinds` | `['skript', 'uebung', 'hausaufgaben', 'praktikum']` | Folder names inside a module that become sections, in this order |
+| `seriesFolders` | `['uebung', 'hausaufgaben', 'praktikum', 'unterlagen']` | Folders whose pages keep the full path in the URL, for numbered series such as exercise sheets |
+| `flatUrls` | `true` | Short URLs `/<module>/<article>/`. Two articles of one module must not share a file name, the build stops and names both |
+| `footerLinks` | `[]` | Links in the footer, for example the privacy notice |
 
 The category heading is the `title` of the folder's `index.md`.
 
-## Callouts
+## Boxes
 
 ```md
-> [!NOTE] Definition
+> [!WICHTIG] Title
 > Text with a formula $x^2$.
 ```
 
-Types are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`. The title after the type is optional.
+The types and colors are those of the LaTeX scripts, so a page and its PDF look related:
+
+| Type | Color | Meaning | GitHub style name |
+| --- | --- | --- | --- |
+| `MERKE` | blue | rule, definition, key statement | `NOTE` |
+| `ERGAENZUNG` | green | addition, example, model answer | `TIP` |
+| `ACHTUNG` | red | typical mistakes | `CAUTION` |
+| `WICHTIG` | violet | highlighted by the lecturer | `IMPORTANT` |
+| `UNSICHER` | orange | not certain | `WARNING` |
+| `SELBSTTEST` | cyan | self test | |
+| `VERTIEFUNG` | gray | optional deepening, remark | |
+
+The title after the type is optional, the default is the name used in the scripts. All colors keep a contrast of at least 4.5 : 1 in both modes.
 
 ## Search
 
-`astro build` creates the [Pagefind](https://pagefind.app) index in `dist/pagefind`. The header has a Hextra style search: results drop down under the input with the page path, the title and excerpts with highlighted matches. Press `Ctrl K` to focus it, use the arrow keys to move through the results and `Esc` to close. On small screens a search icon opens the input in its own row.
+`astro build` creates the [Pagefind](https://pagefind.app) index in `dist/pagefind`. Header and start page have a search field: results drop down under the input with the page path, the title and excerpts with highlighted matches. Press `Ctrl K` to focus it, use the arrow keys to move through the results and `Esc` to close. On small screens a search icon opens the input in its own row.
 
 The search works in the built site (`astro preview`), not in `astro dev`.
 
