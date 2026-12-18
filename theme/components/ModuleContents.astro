@@ -23,15 +23,17 @@ const statusLabel = { offen: 'offen', 'in-arbeit': 'in Arbeit', abgegeben: 'abge
       {section.node === mod ? 'Seiten' : section.node.hasBody ? <a href={section.node.href} class="hover:text-accent-600">{section.node.title}</a> : section.node.title}
     </h2>
     {section.node !== mod && section.node.description && <p class="mb-3 text-muted">{section.node.description}</p>}
-    {section.groups.map((group) => (
+    {section.groups.map((group) => {
+      const Heading = group.depth > 1 ? 'h4' : 'h3';
+      return (
       <div id={group.id} class="mb-6">
         {group.title && (
-          <h3 class="mb-1 text-lg font-semibold">
+          <Heading class:list={['mb-1 font-semibold', group.depth > 1 ? 'ml-4 text-base' : 'text-lg']}>
             {group.node?.hasBody ? <a href={group.node.href} class="hover:text-accent-600">{group.title}</a> : group.title}
-          </h3>
+          </Heading>
         )}
         {group.node && group.node.description && <p class="mb-1 text-sm text-muted">{group.node.description}</p>}
-        <ul class="divide-y divide-line">
+        <ul class:list={['divide-y divide-line', group.depth > 1 && 'ml-4']}>
           {group.items.map((item) => (
             <li>
               <a href={item.href} class="group block rounded-md px-2 py-2 hover:bg-sunken">
@@ -46,6 +48,7 @@ const statusLabel = { offen: 'offen', 'in-arbeit': 'in Arbeit', abgegeben: 'abge
           ))}
         </ul>
       </div>
-    ))}
+      );
+    })}
   </section>
 ))}
