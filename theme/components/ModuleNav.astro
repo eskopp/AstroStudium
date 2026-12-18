@@ -41,7 +41,7 @@ const sectionHref = (section: (typeof sections)[number]) => (section.node.hasBod
           </ul>
         );
         return group.title ? (
-          <details open={active || compact === false && section.groups.length <= 3} class="mt-2">
+          <details open={active || compact === false && section.groups.length <= 3} class:list={['mt-2', group.depth > 1 && 'ml-3']}>
             <summary class="cursor-pointer list-none py-1 font-medium leading-snug text-ink">
               <span class="mr-1 inline-block text-muted" aria-hidden="true">▸</span>{group.title}
             </summary>

@@ -19,7 +19,7 @@ export type NavNode = {
   children: NavNode[];
 };
 
-export type Group = { title?: string; node?: NavNode; id?: string; items: NavNode[] };
+export type Group = { title?: string; node?: NavNode; id?: string; depth: number; items: NavNode[] };
 // `node` is the topic page behind a group. It is linked when it has text of its own (`hasBody`).
 export type Section = { node: NavNode; id: string; groups: Group[]; isSeries: boolean };
 
@@ -188,15 +188,15 @@ export function latestDocuments(root: NavNode, limit: number): NavNode[] {
 function groupsOf(section: NavNode, mod: NavNode): Group[] {
   const groups: Group[] = [];
   const direct = section.children.filter((child) => child.children.length === 0 && child.hasPage);
-  if (direct.length > 0) groups.push({ items: direct });
+  if (direct.length > 0) groups.push({ depth: 0, items: direct });
 
-  const visit = (topic: NavNode, titles: string[]) => {
+  const visit = (topic: NavNode, depth: number) => {
     const own = topic.children.filter((child) => child.children.length === 0 && child.hasPage);
     const id = `t-${relativePath(topic, mod).join('-')}`;
-    if (own.length > 0 || topic.hasBody) groups.push({ title: titles.join(' › '), node: topic, id, items: own });
-    for (const sub of topic.children.filter((child) => child.children.length > 0)) visit(sub, [...titles, sub.title]);
+    if (own.length > 0 || topic.hasBody) groups.push({ title: topic.title, node: topic, id, depth, items: own });
+    for (const sub of topic.children.filter((child) => child.children.length > 0)) visit(sub, depth + 1);
   };
-  for (const topic of section.children.filter((child) => child.children.length > 0)) visit(topic, [topic.title]);
+  for (const topic of section.children.filter((child) => child.children.length > 0)) visit(topic, 1);
   return groups;
 }
 
