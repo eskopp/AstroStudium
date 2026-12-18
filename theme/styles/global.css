@@ -168,6 +168,9 @@ body {
 .prose :where(blockquote p:first-of-type)::before,
 .prose :where(blockquote p:last-of-type)::after { content: none; }
 .prose .katex { font-size: 1.06em; }
+/* Inline formulas cannot wrap: a wide one scrolls inside its paragraph instead of widening the page */
+.prose :where(p) { overflow-x: auto; overflow-y: hidden; padding-block: 0.12em; }
+.prose :where(h1, h2, h3, h4) { overflow-wrap: anywhere; hyphens: auto; }
 .prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.3em 0; margin: 1.1em 0; }
 .prose :where(mark) { background: var(--mark); color: inherit; }
 .prose :where(h1, h2, h3, h4):target { scroll-margin-top: 5rem; }
