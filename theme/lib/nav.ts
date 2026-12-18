@@ -180,7 +180,7 @@ export const countArticles = (mod: NavNode) =>
 
 export function latestDocuments(root: NavNode, limit: number): NavNode[] {
   return [...(nodeMap?.values() ?? [])]
-    .filter((node) => node.hasPage && node.datum && node.children.length === 0)
+    .filter((node) => node.hasPage && node.datum)
     .sort((a, b) => b.datum!.getTime() - a.datum!.getTime())
     .slice(0, limit);
 }
